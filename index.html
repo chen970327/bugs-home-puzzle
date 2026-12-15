@@ -22,7 +22,6 @@ button:focus-visible{outline:3px solid #ffefb8;outline-offset:5px}
 @keyframes back{from{transform:rotate(0deg)}to{transform:rotate(-360deg)}}
 #expand .inside,#expand[aria-pressed=true] .outside{display:none}
 #expand[aria-pressed=true] .inside{display:inline}
-#notice{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);padding:9px 14px;border-radius:10px;background:#251d17dc;color:#fff2d7;font:15px/1.4 system-ui,sans-serif;text-align:center;width:max-content;max-width:94%;pointer-events:none}
 
 @keyframes appear{from{transform:scale(.84) rotate(-4deg)}}
 p{font:500 clamp(15px,3vmin,18px)/1.6 system-ui,sans-serif;margin:0 0 1.2em}
@@ -409,7 +408,19 @@ button:focus-visible{outline-color:#c53164}
 #reset.pressed .arrow{transform-origin:40px 39px}
 #sound .off,#sound[aria-pressed=true] .on{display:none}
 #sound[aria-pressed=true] .off{display:inline}
-#notice{background:#854853f2;color:white;border-radius:16px}
+#notice{
+  position:absolute;z-index:3;pointer-events:none;top:var(--toast-top,5px);left:0;right:0;margin:auto;
+  width:max-content;max-width:94%;min-height:var(--toast-height,32px);padding:.22em 1em;
+  background:#442a34;color:var(--cream);border:2px solid var(--ink);border-radius:99px;
+  font:750 var(--toast-size,16px)/1.2 var(--font);text-align:center;
+  box-shadow:1px 2px 0 #211e1e,0 3px 6px #76314822;
+}
+#notice:not([hidden]){display:flex;align-items:center;justify-content:center;gap:.48em}
+#notice[data-kind="deadlock"]{padding:0 1.12em 0 .62em;height:var(--toast-height);letter-spacing:.05em}
+#notice[data-kind="deadlock"]::before{
+  content:"!";display:grid;place-items:center;width:1.16em;height:1.16em;
+  background:var(--pink);color:var(--ink);border-radius:50%;font:900 1em/1 system-ui,sans-serif;letter-spacing:0;
+}
 #pick,#hint,#score{background:var(--cream);color:var(--ink);border:2.3px solid var(--ink);border-radius:17px 14px 20px 14px / 15px 17px 15px 18px;box-shadow:2px 3px var(--ink)}
 #pick{background:var(--pink);gap:.23em}
 #pick .pickhead,#score small{color:#4c3c3e;letter-spacing:0}
@@ -514,7 +525,7 @@ button:focus-visible{outline-color:#c53164}
 <main>
 <canvas id="paper" aria-hidden="true"></canvas>
 <canvas id="field" tabindex="0" role="application" aria-label="小猪回圈，八列七行棋盘" aria-describedby="rules"></canvas>
-<div class="sr" id="rules">点击空格或把白石拖到空格，只有与石头上下左右相邻的小猪会背向石头走一格，遇阻只转身。让六只小猪全部进入第一行第四列的猪圈。首次陷入死局时会短暂提示。键盘可按空格选中石头，方向键移动，回车放下，Esc 取消，R 复位。</div>
+<div class="sr" id="rules">点击空格或把白石拖到空格，只有与石头上下左右相邻的小猪会背向石头走一格，遇阻只转身。让六只小猪全部进入第一行第四列的猪圈。首次陷入死局时，提示会从棋盘上方滑入。键盘可按空格选中石头，方向键移动，回车放下，Esc 取消，R 复位。</div>
 <div class="sr" id="live" aria-live="polite"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -1405,15 +1416,29 @@ document.addEventListener('click',e=>{
 const expand=$('expand'),notice=$('notice');
 const touchDevice=navigator.maxTouchPoints>0||matchMedia('(pointer: coarse)').matches;
 expand.hidden=!(touchDevice && document.fullscreenEnabled && document.documentElement.requestFullscreen);
-let messageTimer=0;
+let messageTimer=0,toastMotion=null;
+function hideToast(){
+  clearTimeout(messageTimer);
+  toastMotion?.cancel();toastMotion=null;
+  notice.hidden=true;notice.dataset.kind='';
+}
 function notifyPlayer(text,duration=3200,kind=''){
+  hideToast();
   notice.dataset.kind=kind;notice.textContent=text;notice.hidden=false;
-  clearTimeout(messageTimer);messageTimer=setTimeout(()=>notice.hidden=true,duration);
+  if(!reduced.matches&&notice.animate){
+    const enter=Math.min(260/duration,.4),exit=Math.min(230/duration,.35);
+    toastMotion=notice.animate([
+      {opacity:0,transform:'translateY(-95%) scale(.9)',easing:'cubic-bezier(.18,.8,.33,1)'},
+      {opacity:1,transform:'translateY(1px) scale(1.03)',offset:enter*.72,easing:'ease-out'},
+      {opacity:1,transform:'none',offset:enter},
+      {opacity:1,transform:'none',offset:1-exit,easing:'ease-in'},
+      {opacity:0,transform:'translateY(-80%) scale(.96)'}
+    ],{duration,fill:'both'});
+  }
+  messageTimer=setTimeout(hideToast,duration);
 }
 function clearDeadlockToast(){
-  if(notice.dataset.kind==='deadlock'){
-    clearTimeout(messageTimer);notice.hidden=true;notice.dataset.kind='';
-  }
+  if(notice.dataset.kind==='deadlock')hideToast();
 }
 expand.addEventListener('click',async()=>{
   if(document.fullscreenElement){
@@ -1434,7 +1459,7 @@ document.addEventListener('fullscreenchange',()=>{
   expand.setAttribute('aria-pressed',String(on));
   expand.title=on?'退出全屏':'横屏全屏';expand.setAttribute('aria-label',expand.title);
   if(!on){
-    notice.hidden=true;
+    hideToast();
     try{screen.orientation.unlock()}catch{}
   }
   requestAnimationFrame(resize);
@@ -1653,7 +1678,7 @@ function configure(id){
   $('pick').title=label+' · 选关';
   $('pick').setAttribute('aria-label',$('pick').title);
   field.setAttribute('aria-label',label+'，'+COLS+'列'+ROWS+'行棋盘');
-  $('rules').textContent='点击空格或把白石拖到空格，只有与白石上下左右相邻的小猪才会背向它走一格。遇阻只转身。把所有小猪送入'+describeCell(HOLE)+'的猪圈。首次陷入死局时会短暂提示。按方向键选位置，回车落石，Esc 取消，R 复位，L 选关。';
+  $('rules').textContent='点击空格或把白石拖到空格，只有与白石上下左右相邻的小猪才会背向它走一格。遇阻只转身。把所有小猪送入'+describeCell(HOLE)+'的猪圈。首次陷入死局时，提示会从棋盘上方滑入。按方向键选位置，回车落石，Esc 取消，R 复位，L 选关。';
   document.title='小猪回圈 · '+label;
 }
 function describeCell(i){return '第'+(row(i)+1)+'行第'+(col(i)+1)+'列'}
@@ -1929,9 +1954,12 @@ function assessDrop(before){
   const ps=positions();
   if(won||distance(ps)!==undefined){clearLossMemory();return}
   // 只在从可解进入无解的这一手提示，继续落石或读档都不重复。
-  if(distance(before)!==undefined)notifyPlayer('已陷入死局',policy.toastMs,'deadlock');
   lossEvent=permittedNotice(playerEvidence(ps));
   lost=!!lossEvent;
+  if(distance(before)!==undefined){
+    const duration=lost?Math.min(policy.toastMs,transition.duration):policy.toastMs;
+    notifyPlayer('已陷入死局',duration,'deadlock');
+  }
 }
 function updateHelpKey(){
   const retry=returnToLoss&& !lost;
@@ -2106,10 +2134,18 @@ function resize(){
   const cardH=Math.max(49,Math.min(87,cardW*.595));
   const handW=Math.max(77,cardW*.91),handH=Math.max(41,cardH*.72);
 
-  scale=portrait?Math.min((viewW-22)/(W+25),(viewH-2*Math.max(side,cardH)-40)/(H+44))
-                :Math.min((viewW-2*(cardW+21))/W,(viewH-2*Math.max(8,viewH*.034))/H,viewH/(H+65));
+  // 预留棋盘上沿的提示位置，落石时棋盘和触控坐标保持不动。
+  const toastHeight=Math.round(Math.min(46,Math.max(27,Math.min(viewW,viewH)*.086)));
+  const toastGap=Math.max(4,Math.round(toastHeight*.18));
+  const toastSpace=toastHeight+2*toastGap;
+  scale=portrait?Math.min((viewW-22)/(W+25),(viewH-2*Math.max(side,cardH)-40-toastSpace)/(H+44))
+                :Math.min((viewW-2*(cardW+21))/W,(viewH-toastSpace)/(H+58));
   scale=Math.max(.04,scale);
-  originX=(viewW-W*scale)/2;originY=(viewH-H*scale)/2;
+  originX=(viewW-W*scale)/2;
+  originY=portrait?(viewH-H*scale+toastSpace)/2:Math.max((viewH-H*scale)/2,toastSpace+23*scale);
+  notice.style.setProperty('--toast-height',toastHeight+'px');
+  notice.style.setProperty('--toast-size',Math.round(toastHeight*.515)+'px');
+  notice.style.setProperty('--toast-top',Math.max(toastGap,Math.round(originY-23*scale-toastHeight-toastGap))+'px');
   const cy=viewH/2,cx=viewW/2;
   const place=(key,x,y,w,h,f)=>{
     key.style.cssText='width:'+w+'px;height:'+h+'px;left:'+(x-w/2)+'px;top:'+(y-h/2)+'px;font-size:'+f+'px';
@@ -2126,7 +2162,7 @@ function resize(){
   if(portrait){
     const gap=Math.min(19,Math.max(8,viewW*.028));
     const gapY=Math.min(34,Math.max(15,originY*.145));
-    const yy=originY-Math.max(cardH,side)/2-gapY,bot=viewH-yy;
+    const yy=originY-toastSpace-Math.max(cardH,side)/2-gapY,bot=viewH-yy;
     place($('pick'),cx-(handW+gap)/2,yy,cardW,cardH,cardW*.15);
     place($('hint'),cx+(cardW+gap)/2,yy,handW,handH,cardW*.15);
     const free=yy-cardH/2-6;
@@ -2199,8 +2235,8 @@ function drop(i){
   }
 
   bugs=bugs.filter(b=>b.pos!==HOLE);
-  stone=i;moves++;won=!bugs.length;assessDrop(before);recordMove();
   transition={start:performance.now(),sprites,duration:reduced.matches?0:sprites.some(q=>q.to===HOLE)?515:365};
+  stone=i;moves++;won=!bugs.length;assessDrop(before);recordMove();
   flash=null;selected=false;focusCell=-1;hover=-1;
   say(`第${moves}步，${describe(i)}，还有${bugs.length}只小猪。`);
   schedule();
