@@ -134,10 +134,10 @@ dialog.sheet{
 }
 /* 线性编号，关卡进度与当前所在关分别绘制。 */
 #selectMap{
- --panelW:min(95vw,610px);--tileH:clamp(45px,17vh,96px);--gx:clamp(6px,1.6vw,15px);
- --gy:clamp(7px,2.6vh,15px);--padX:clamp(8px,2.6vw,22px);--padY:clamp(3px,1.8vh,13px);
- --gem:clamp(17px,min(5.3vw,6.4vh),32px);
- width:var(--panelW);max-width:none;max-height:96vh;max-height:96dvh;
+ --panelW:min(95vw,610px);--tileH:clamp(54px,calc(13.2vh - 11px),96px);--gx:clamp(6px,1.6vw,15px);
+ --gy:clamp(8px,1.9vh,15px);--padX:clamp(8px,2.6vw,22px);--padY:clamp(3px,1.8vh,13px);
+ --gem:clamp(17px,min(6.2vw,4.4vh),32px);
+ --rows:4;width:var(--panelW);max-width:none;max-height:82vh;max-height:82dvh;
  padding:var(--padY) var(--padX) calc(var(--padY) + 7px);
  background:radial-gradient(ellipse at 50% 0%,#fff9e1 0%,#f7e7c4 54%,#edd2a4 100%);
  box-shadow:inset 0 4px #fffbe4,inset 0 -6px #ba9464,inset 0 -9px #e0b97c,0 12px 26px #2917095c;
@@ -160,8 +160,26 @@ dialog.sheet{
 #selectMap .shut{display:grid;place-items:center;width:46px;height:clamp(36px,11.4vh,48px);margin:0 -4px 0 0;color:#6e4525;border-radius:50%}
 #selectMap .shut svg{height:clamp(28px,8vh,33px);width:clamp(28px,8vh,33px);border-radius:50%;background:#cc9f6336;border:1.6px solid #c59b66;box-shadow:0 1px #fff9dc}
 #selectMap .shut:hover svg{background:#e8c489}
-#selectMap .sheetBody{padding:clamp(5px,1.85vh,12px) 5px 7px;min-height:0}
-#levelGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gy) var(--gx)}
+#selectMap .pickerList{
+ display:grid;grid-template-columns:minmax(0,1fr) 28px;grid-template-rows:minmax(0,1fr);
+ height:calc(var(--rows) * (var(--tileH) + var(--gy)) - var(--gy) + 20px);
+ min-height:0;margin-right:calc(-.5 * var(--padX))
+}
+#levelScroll{min-height:0;padding:9px 7px 11px;overflow-x:hidden;scroll-padding-block:9px 11px;scrollbar-width:none}
+#levelScroll::-webkit-scrollbar{display:none}
+#chapterScroll{position:relative;margin:9px 0 11px;touch-action:none;cursor:pointer;border-radius:12px}
+#chapterScroll::before,#chapterScroll span{content:"";position:absolute;left:50%;transform:translateX(-50%);border-radius:10px}
+#chapterScroll::before{inset-block:0;width:8px;background:#d5b98d;box-shadow:inset 0 1px 3px #6d482870,0 1px #fff9da}
+#chapterScroll span{cursor:grab;width:14px;background:linear-gradient(to right,#ae8053,#93623c);border:1.5px solid #744823;box-shadow:inset 0 2px #ddba8e,0 1px 2px #74482355}
+#chapterScroll span::after{content:"";position:absolute;inset:50% 2px auto;height:2px;background:#ffe2ac;box-shadow:0 -4px #ffe2ac,0 4px #ffe2ac}
+#chapterScroll:active span{cursor:grabbing;background:#805331}
+#chapterScroll:focus-visible{outline:2px solid #744823}
+@media(max-height:325px){#selectMap{--rows:3}}
+#levelGrid{display:grid;grid-template-columns:minmax(0,1fr);row-gap:var(--gy)}
+.chapterRow{display:grid;grid-template-columns:clamp(23px,6vw,38px) repeat(3,minmax(0,1fr));column-gap:var(--gx);align-items:center}
+.chapterRow::before{content:attr(data-chapter);text-align:center;color:#785030;font:bold clamp(17px,3.5vh,25px)/1 Georgia,serif;text-shadow:0 1px #fff8dd}
+#levelGrid>.levelChoice{flex-direction:row;gap:.9em}
+#levelGrid>.levelChoice.perfect::before{width:auto;height:35%;aspect-ratio:1;right:3%}
 .levelChoice{
   --rim:#91633b;--edge:#af814d;--glint:#fffdf2;--low:#edc98a;
   --surface:linear-gradient(158deg,#fffced,#fff1cb 62%,#f6dfad);
@@ -173,7 +191,7 @@ dialog.sheet{
   box-shadow:inset 0 2px var(--glint),inset 0 calc(-1 * var(--depth)) var(--low),0 var(--depth) var(--edge),0 4px 4px #45241326;
   transition:transform .12s,filter .12s;
 }
-.levelChoice b{display:block;font:800 clamp(20px,min(7.7vw,7.1vh),35px)/1 "Trebuchet MS",system-ui,sans-serif;
+.levelChoice b{display:block;font:800 clamp(20px,min(7.7vw,4.8vh),35px)/1 "Trebuchet MS",system-ui,sans-serif;
   font-variant-numeric:lining-nums tabular-nums;text-shadow:0 1.3px var(--letterShadow);letter-spacing:-.03em;color:var(--num)}
 .miniStars{display:flex;align-items:center;justify-content:center;gap:1.5px;max-width:100%;line-height:1}
 .miniStars svg{display:block;width:var(--gem);height:var(--gem);overflow:visible;flex-shrink:1}
@@ -201,28 +219,31 @@ dialog.sheet{
 @media(hover:hover){.levelChoice:enabled:hover{transform:translateY(-1.5px);filter:brightness(1.07)}}
 .levelChoice:enabled:active{transform:translateY(2px) scale(.98);filter:brightness(1.04)}
 @media(max-width:450px){
- #selectMap{--panelW:96vw;--padX:5px;--gx:8px;--gy:14px;--tileH:clamp(60px,19vw,86px);--gem:min(5.15vw,21px)}
- #selectMap .sheetBody{padding-inline:6px}
+ #selectMap{--panelW:96vw;--padX:5px;--gx:8px;--gy:clamp(9px,1.8vh,14px);--tileH:clamp(48px,min(19vw,11.5vh),86px);--gem:min(6.2vw,4vh,25px)}
  .levelChoice{--depth:2px;--line:1.6px;border-radius:9px 8px 10px 8px}
  .levelChoice b{font-size:clamp(21px,6.6vw,27px)}
  .padlock{top:6%;right:4%}
  .mapFlag{height:5.5vw;left:4%}
  .miniStars{gap:.5px}
 }
-@media(max-height:490px) and (orientation:landscape){
- #selectMap{--panelW:min(93vw,154vh,610px);--padY:3px;--padX:clamp(9px,2.5vw,18px);--gy:clamp(8px,2.9vh,13px);--gx:clamp(8px,3.2vh,13px);
- --tileH:clamp(43px,calc(21vh - 16.4px),84px);--gem:clamp(16px,6.5vh,31px)}
- #selectMap .sheetBody{padding-top:4px;padding-bottom:6px}
+/* 矮屏上关号与星级并排，每章仍为三个按钮。 */
+@media(max-height:550px) and (min-width:451px), (max-height:470px){
+ #selectMap{--panelW:min(95vw,max(510px,154vh),610px);--padY:clamp(1px,.7vh,3px);
+  --padX:clamp(5px,2vw,18px);--gy:clamp(6px,1.94vh,10px);--gx:clamp(7px,2.8vh,13px);
+  --barH:clamp(32px,10.5vh,46px);
+  --tileH:clamp(42px,calc(16vh - 10px),68px);
+  --gem:clamp(13px,min(6vh,3.2vw),23px)}
  #selectMap header{padding-inline:5px}
- .levelChoice b{font-size:clamp(17px,7vh,31px)}
- .levelChoice{--depth:2px;--line:1.65px}
+ #selectMap .shut{height:var(--barH)}
+ #levelGrid .levelChoice.perfect::before{width:auto;height:31%;aspect-ratio:1;right:4%}
+ #levelGrid .levelChoice{--depth:2px;--line:1.65px;flex-direction:row;gap:clamp(4px,1.25vw,9px)}
+ .levelChoice b{font-size:clamp(16px,min(6.3vh,3.9vw),26px)}
  .levelChoice.current:after{inset:-3px -3px -5px;box-shadow:0 0 0 2px #a93c24}
+ .mapFlag{height:clamp(14px,min(6.5vh,3.55vw),29px);left:3%}
+ .padlock{top:13%;right:4%;height:clamp(11px,min(4.3vh,2.9vw),19px)}
 }
 @media(max-height:315px) and (orientation:landscape){
- #selectMap{--panelW:min(94vw,500px);--tileH:clamp(40px,calc(21vh - 14px),54px);--gem:clamp(15px,6vh,19px);--gy:7px;--padY:1px}
- #selectMap .shut{height:32px}
- #selectMap .sheetBody{padding-top:4px;padding-bottom:5px}
- .levelChoice{gap:0;border-radius:8px 7px 9px 7px}
+ .levelChoice{border-radius:8px 7px 9px 7px}
 }
 
 /* 结算卡和星级均为本地绘制。用相同的长度刻度表示本局和最少步数。 */
@@ -370,6 +391,10 @@ dialog.endCard[open],#finish.endCard[open]{display:block;animation:cardIn .23s e
 #stuck .endHead,#finish .endHead{align-items:flex-start}
 .endLevel b{white-space:nowrap}
 @media(max-width:430px){#continueLoss{margin-right:-7px}}
+#finish .endActions{display:flex;gap:clamp(6px,1.7vw,10px)}
+#finish .endActions button,#finish #again{flex:1 1 0;gap:.24em;padding-inline:2px;font-size:clamp(15px,4.3vw,17px)}
+#finish #returnHome[hidden]{display:none}
+@media(max-width:390px){#finish .endActions button svg{display:none}}
 @media(max-height:310px){#stuck #lossText{max-width:100%;font-size:12px}}
 </style>
 </head>
@@ -377,7 +402,7 @@ dialog.endCard[open],#finish.endCard[open]{display:block;animation:cardIn .23s e
 <main>
 <canvas id="paper" aria-hidden="true"></canvas>
 <canvas id="field" tabindex="0" role="application" aria-label="虫子归巢，八列七行棋盘" aria-describedby="rules"></canvas>
-<div class="sr" id="rules">把白石拖到空格，只有与石头上下左右相邻的虫子会背向石头走一格，遇阻只转身。让六只虫子全部进入第一行第四列的黑洞。键盘可按空格选中石头，方向键移动，回车放下，Esc 取消，R 复位。</div>
+<div class="sr" id="rules">点击空格或把白石拖到空格，只有与石头上下左右相邻的虫子会背向石头走一格，遇阻只转身。让六只虫子全部进入第一行第四列的黑洞。键盘可按空格选中石头，方向键移动，回车放下，Esc 取消，R 复位。</div>
 <div class="sr" id="live" aria-live="polite"></div>
 <button type="button" id="reset" class="control" aria-label="复位" title="复位 (R)">
 <svg viewBox="0 0 140 140" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -428,8 +453,9 @@ dialog.endCard[open],#finish.endCard[open]{display:block;animation:cardIn .23s e
       </svg>
     </button>
   </header>
-  <div class="sheetBody">
-    <div id="levelGrid"></div>
+  <div class="pickerList">
+    <div class="sheetBody" id="levelScroll"><div id="levelGrid"></div></div>
+    <div id="chapterScroll" role="scrollbar" tabindex="0" aria-label="滚动关卡列表" aria-controls="levelScroll" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
   </div>
 </dialog>
 <dialog class="sheet" id="clues" aria-labelledby="clueTitle">
@@ -516,6 +542,7 @@ dialog.endCard[open],#finish.endCard[open]{display:block;animation:cardIn .23s e
  </div>
  <p id="result"></p>
  <div class="endActions">
+  <button type="button" id="returnHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11 12 3l10 8m-17-2v12h5v-7h4v7h5V9" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>返回主页</button>
   <button type="button" id="again"><svg aria-hidden="true"><use href="#restartIcon"/></svg>再玩一次</button>
   <button type="button" id="nextLevel"><span id="nextText">下一关</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-7 7 7-7 7" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
  </div>
@@ -1298,7 +1325,7 @@ function configure(id){
   $('pick').title=label+' · 选关';
   $('pick').setAttribute('aria-label',$('pick').title);
   field.setAttribute('aria-label',label+'，'+COLS+'列'+ROWS+'行棋盘');
-  $('rules').textContent='把白石拖到空格，只有与白石上下左右相邻的虫子才会背向它走一格。遇阻只转身。把所有虫子送入'+describeCell(HOLE)+'的黑洞。按方向键选位置，回车落石，Esc 取消，R 复位，L 选关。';
+  $('rules').textContent='点击空格或把白石拖到空格，只有与白石上下左右相邻的虫子才会背向它走一格。遇阻只转身。把所有虫子送入'+describeCell(HOLE)+'的黑洞。按方向键选位置，回车落石，Esc 取消，R 复位，L 选关。';
   document.title='虫子归巢 · '+label;
 }
 function describeCell(i){return '第'+(row(i)+1)+'行第'+(col(i)+1)+'列'}
@@ -1310,13 +1337,61 @@ function changeMap(id,save=true){
   if(save&&location.hash)try{history.replaceState(null,'',location.pathname+location.search+'#'+id)}catch{}
 }
 const picker=$('selectMap'),clues=$('clues');
+const levelScroll=$('levelScroll'),chapterScroll=$('chapterScroll'),scrollGrip=chapterScroll.firstElementChild;
+function syncChapterScroll(){
+  const h=chapterScroll.clientHeight,max=levelScroll.scrollHeight-levelScroll.clientHeight;
+  if(!h)return;
+  const value=max>0?Math.max(0,Math.min(1,levelScroll.scrollTop/max)):0;
+  const length=Math.min(h,Math.max(28,Math.round(h*levelScroll.clientHeight/levelScroll.scrollHeight)));
+  scrollGrip.style.height=length+'px';
+  scrollGrip.style.top=(h-length)*value+'px';
+  chapterScroll.setAttribute('aria-valuenow',Math.round(100*value));
+}
+levelScroll.addEventListener('scroll',syncChapterScroll,{passive:true});
+if(typeof ResizeObserver!=='undefined'){
+  const observer=new ResizeObserver(syncChapterScroll);
+  observer.observe(levelScroll);
+  observer.observe($('levelGrid'));
+}else window.addEventListener('resize',syncChapterScroll);
+let gripOffset=0;
+function dragChapterScroll(e){
+  if(!chapterScroll.hasPointerCapture(e.pointerId))return;
+  const range=chapterScroll.clientHeight-scrollGrip.offsetHeight;
+  if(range>0)levelScroll.scrollTop=(e.clientY-chapterScroll.getBoundingClientRect().top-gripOffset)/range*(levelScroll.scrollHeight-levelScroll.clientHeight);
+}
+chapterScroll.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  const grip=scrollGrip.getBoundingClientRect();
+  gripOffset=e.target===scrollGrip?e.clientY-grip.top:grip.height/2;
+  chapterScroll.setPointerCapture(e.pointerId);
+  dragChapterScroll(e);
+});
+chapterScroll.addEventListener('pointermove',dragChapterScroll);
+chapterScroll.addEventListener('wheel',e=>{e.preventDefault();levelScroll.scrollTop+=e.deltaY;},{passive:false});
+chapterScroll.addEventListener('keydown',e=>{
+  const page=levelScroll.clientHeight,row=$('levelGrid').firstElementChild.offsetHeight;
+  const by={ArrowUp:-row,ArrowDown:row,Home:-levelScroll.scrollHeight,End:levelScroll.scrollHeight,PageUp:-page,PageDown:page}[e.key];
+  if(by===undefined)return;
+  e.stopPropagation();e.preventDefault();levelScroll.scrollTop+=by;
+});
 function openPicker(){
   if(lost||(won&&transition)||picker.open)return;
   cancelDrag();
   const grid=$('levelGrid'),{stars,reached}=progress();
   const total=stars.reduce((sum,n)=>sum+n,0),max=sequence.length*3;
   grid.replaceChildren();
+  const rows=new Map();
   sequence.forEach((id,i)=>{
+    const chapter=id==='R'?'':id[0];
+    if(chapter&&!rows.has(chapter)){
+      const row=document.createElement('div');
+      row.className='chapterRow';
+      row.dataset.chapter=chapter;
+      row.setAttribute('role','group');
+      row.setAttribute('aria-label',chapter+' 章');
+      grid.append(row);
+      rows.set(chapter,row);
+    }
     const btn=document.createElement('button'),earned=stars[i],current=id===level;
     // 测试时仍画出锁，跳关通关也点亮本关与紧邻的下一关。
     const locked=i>reached&&!(GAME_RULES.testMode&&(earned||stars[i-1]));
@@ -1340,21 +1415,26 @@ function openPicker(){
       if(id!==level||won)changeMap(id);
       if(!lost)field.focus({preventScroll:true});
     });
-    grid.append(btn);
+    (rows.get(chapter)||grid).append(btn);
   });
   $('completion').setAttribute('aria-label','已得 '+total+' 星，共 '+max+' 星');
   $('starsTotal').textContent=total;
   $('starsMax').textContent=max;
   picker.showModal();
-  picker.querySelector('.sheetBody').scrollTop=0;
+  levelScroll.scrollTop=0;
   grid.querySelector('.current')?.scrollIntoView({block:'nearest'});
+  syncChapterScroll();
 }
 picker.addEventListener('keydown',e=>{
-  const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-4,ArrowDown:4}[e.key];
+  const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-3,ArrowDown:3}[e.key];
   if(!delta)return;
   e.preventDefault();
-  const cards=[...$('levelGrid').children],i=cards.indexOf(document.activeElement);
-  const target=i<0?cards.find(b=>b.classList.contains('current')):cards[i+delta];
+  const cards=[...$('levelGrid').querySelectorAll('.levelChoice')],i=cards.indexOf(document.activeElement);
+  let target=i<0?cards.find(b=>b.classList.contains('current')):cards[i+delta];
+  if(cards[0]?.dataset.level==='R'&&i>=0){
+    if(i===0&&e.key==='ArrowDown')target=cards[1];
+    if(i>0&&i<=3&&e.key==='ArrowUp')target=cards[0];
+  }
   if(target&&!target.disabled)target.focus();
 });
 function clue(){
@@ -1638,7 +1718,9 @@ function finish(){
   $('minNum').textContent=baseline;
   $('stepGraph').style.setProperty('--fraction',(100*baseline/moves)+'%');
   $('result').textContent=stars===3?'已达到本关最少步数':stars===2?'再省 '+(moves-baseline)+' 步，就能拿到三星':'再省 '+(moves-two)+' 步，达到两星目标 '+two+' 步';
-  $('nextText').textContent=sequence.indexOf(level)===sequence.length-1?'选关':'下一关';
+  const last=level===sequence[sequence.length-1];
+  $('returnHome').hidden=last;
+  $('nextText').textContent=last?'返回主页':'下一关';
   $('finish').showModal();$('nextLevel').focus({preventScroll:true});
   unlocked=true;refreshCount();
 }
@@ -1679,6 +1761,7 @@ for(const dialog of [$('finish'),$('stuck')]){
     if(dialog===$('stuck')&&GAME_RULES.testMode)dismissLoss();
   });
 }
+$('returnHome').addEventListener('click',openPicker);
 $('continueLoss').addEventListener('click',dismissLoss);
 $('revive').addEventListener('click',revive);
 $('replayLoss').addEventListener('click',()=>{
@@ -1793,7 +1876,7 @@ function draw(t){
   if(settled)transition=null;
   const elapsed=transition?Math.max(0,t-transition.start):1000;
   const activeDrag=drag&&drag.moved;
-  const aim=activeDrag?hover:selected?focusCell:-1;
+  const aim=activeDrag?hover:drag?.tap?(drag.cancelled?-1:drag.startI):selected?focusCell:-1;
   if(marked>=0){
     target(marked,true,false);
     c.save();c.translate(cx(marked),cy(marked));
@@ -1845,45 +1928,52 @@ function locationOf(e){
   const x=(e.clientX-bounds.left-originX)/scale,y=(e.clientY-bounds.top-originY)/scale;
   return {x,y,i:at(Math.floor(x/S),Math.floor(y/S))};
 }
+// 所有落点都在松手时确认。按下白石可拖动，直接点目标格不必先选白石。
 function track(e){
+  if(drag&&e.pointerId!==drag.id)return;
   const p=locationOf(e);hover=p.i;
   if(drag){
-    if(e.pointerId!==drag.id)return;
-    if(Math.hypot(p.x-drag.startX,p.y-drag.startY)*scale>5)drag.moved=true;
+    const shift=Math.hypot(p.x-drag.startX,p.y-drag.startY)*scale;
+    if(drag.tap){
+      if(p.i!==drag.startI||shift>(drag.touch?13:7))drag.cancelled=true;
+    }else if(shift>5||p.i!==drag.startI)drag.moved=true;
     drag.x=p.x;drag.y=p.y;
   }else if(selected)focusCell=hover;
-  stoneHover=hover===stone;
-  field.style.cursor=drag?'grabbing':stoneHover?'grab':selected?(valid(hover)?'pointer':'not-allowed'):'';
+  stoneHover=hover===stone&&e.pointerType!=='touch';
+  field.style.cursor=drag&&!drag.tap?'grabbing':stoneHover?'grab':valid(hover)?'pointer':selected?'not-allowed':'';
   schedule();
 }
 field.addEventListener('pointerdown',e=>{
-  if(won||lost||drag||!e.isPrimary||e.button!==0)return;
+  if(won||lost||e.button!==0)return;
+  if(drag||!e.isPrimary){
+    if(drag&&drag.id!==e.pointerId)cancelDrag();
+    return;
+  }
   e.preventDefault();
   const {i,x,y}=locationOf(e);
-  if(i===stone){
-    drag={x,y,id:e.pointerId,startX:x,startY:y,moved:false,touch:e.pointerType==='touch'};
-    field.setPointerCapture(e.pointerId);track(e);
-  }else if(selected){
-    if(i<0){cancelDrag();tryMissingSupport(Math.floor(x/S),Math.floor(y/S))}else drop(i);
-  }
+  drag={x,y,id:e.pointerId,startI:i,startX:x,startY:y,moved:false,touch:e.pointerType==='touch',tap:i!==stone,cancelled:false};
+  field.setPointerCapture(e.pointerId);track(e);
 });
 field.addEventListener('pointermove',e=>{if(e.isPrimary&&!won&&!lost)track(e)});
 field.addEventListener('pointerup',e=>{
   if(!drag||drag.id!==e.pointerId)return;
   track(e);
-  const moved=drag.moved,i=hover,wasSelected=selected;
+  const {moved,tap,cancelled,x,y}=drag,i=hover,wasSelected=selected;
   cancelDrag();
-  if(moved){
-    if(i!==stone&&i>=0)drop(i);
-    else if(i<0){const {x,y}=locationOf(e);tryMissingSupport(Math.floor(x/S),Math.floor(y/S))}
+  if(cancelled||won||lost)return;
+  if(tap||moved){
+    if(i>=0&&i!==stone)drop(i);
+    else if(i<0)tryMissingSupport(Math.floor(x/S),Math.floor(y/S));
+  }else{
+    selected=!wasSelected;focusCell=selected?stone:-1;
   }
-  else{selected=!wasSelected;focusCell=selected?stone:-1}
-  if(!won&&!lost)track(e);
+  if(!won&&!lost&&e.pointerType!=='touch')track(e);
 });
 for(const event of ['pointercancel','lostpointercapture'])field.addEventListener(event,e=>{
   if(drag&&drag.id===e.pointerId)cancelDrag();
 });
 field.addEventListener('pointerleave',()=>{if(!drag){stoneHover=false;hover=-1;schedule()}});
+
 field.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('blur',cancelDrag);
 document.addEventListener('visibilitychange',schedule);
